@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if [[ "${1:-}" == "destroy" ]]; then
+    terraform -chdir=infra init
     terraform -chdir=infra destroy -auto-approve
     exit 0
 fi
