@@ -1,0 +1,59 @@
+---
+- name: Bootstrap Python
+  hosts: report
+  gather_facts: false
+
+  tasks:
+    - name: Install Python if missing
+      ansible.builtin.raw: |
+        if ! command -v python3 >/dev/null 2>&1; then
+          apt-get update && apt-get install -y python3 && echo PYTHON_INSTALLED
+        fi
+      register: bootstrap
+      changed_when: "'PYTHON_INSTALLED' in bootstrap.stdout"
+
+- name: Configure report web server
+  hosts: report
+  gather_facts: true
+
+  tasks:
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Read JSON summary
+      ansible.builtin.slurp:
+        src: "{{ summary_path }}"
+      register: summary
+
+    - name: Decode JSON summary
+      ansible.builtin.set_fact:
+        report_data: "{{ summary.content | b64decode | from_json }}"
+
+    - name: Configure Nginx site
+      ansible.builtin.template:
+        src: site.conf.j2
+        dest: "{{ nginx_site }}"
+        mode: '0644'
+      notify: Reload Nginx
+
+    - name: Generate report webpage
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: "{{ web_root }}/index.html"
+        mode: '0644'
+      notify: Reload Nginx
+
+    - name: Ensure Nginx is running
+      ansible.builtin.service:
+        name: nginx
+        state: started
+
+  handlers:
+    - name: Reload Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

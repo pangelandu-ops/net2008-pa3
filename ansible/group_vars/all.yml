@@ -1,0 +1,4 @@
+summary_path: /out/summary.json
+web_root: /var/www/html
+nginx_site: /etc/nginx/sites-enabled/default
+ansible_python_interpreter: /usr/bin/python3
